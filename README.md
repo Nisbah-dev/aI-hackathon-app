@@ -1,30 +1,27 @@
 # SiteWise
 
-## Deploy on Streamlit Community Cloud
+## Deploy on Vercel
 
-Select the GitHub repository and branch in Community Cloud. Set **Main file path** to `streamlit_app.py`. The root `requirements.txt` installs the Python dependencies. No Node.js build or separate API service is required for this entry point.
+Import the GitHub repository into Vercel with the repository root as the Root Directory. Select the **FastAPI** framework preset. The checked-in configuration builds the existing React interface and serves it alongside the FastAPI API. The same interface and API run locally.
 
-The bundled E-11 dataset contains illustrative environmental indicators. The app labels these values and supports importing client observations through **Data sources**. Map tiles require an internet connection.
+Leave the build command and output directory at their defaults from `vercel.json`. Deploy from `main` or use a preview branch to test changes. Check the deployment URL and `/api/area` after deployment.
 
-### Optional deployment secrets
+### Environment variables
 
-In the app's **Settings → Secrets**, add the following as needed using your own values.
+Set these in the Vercel project settings for each environment that needs them.
 
-```toml
-SITEWISE_WORKSPACE_TOKEN = "replace-with-a-long-random-secret"
-SITEWISE_ADMIN_TOKEN = "replace-with-a-different-random-secret"
-# Required for storing authenticated feed credentials
-# SITEWISE_CONNECTOR_KEY = "your-fernet-key"
-# Optional Gemini integration
-# GEMINI_API_KEY = "your-api-key"
-# GEMINI_MODEL = "a-model-enabled-for-your-key"
-```
+- `SITEWISE_WORKSPACE_TOKEN` protects client workspace data with a shared sign-in token.
+- `SITEWISE_ADMIN_TOKEN` protects data source management.
+- `SITEWISE_SOURCES_DATABASE_URL` is a persistent PostgreSQL connection string for client imports and feed settings. The database user must be able to create the `sitewise_sources` schema. A managed PostgreSQL service such as Neon works. This database is separate from the optional PostGIS study-area connection.
+- `SITEWISE_CONNECTOR_KEY` is a Fernet key for encrypted feed credentials.
+- `GEMINI_API_KEY` and optionally `GEMINI_MODEL` enable the external copilot. Without a key, the local assessment template is used.
+- `SITEWISE_CRON_SECRET` enables the authenticated `POST /api/cron/sync` endpoint for an external scheduler. Send `Authorization: Bearer <secret>` to sync due feeds.
 
-Without a workspace token the app is public. Data changes require an admin token. Without a Gemini key, the copilot uses a local assessment template. Feed synchronization is manual in the Streamlit app.
+Vercel functions have ephemeral storage. Source changes are disabled on Vercel until both the source database and admin token are configured. The bundled E-11 indicators are illustrative. Background loops do not run on Vercel, so configure an external scheduler for automatic feed synchronization or use **Sync now** in Settings. For a private client pilot, configure the workspace token before sharing the URL.
 
-Community Cloud's local filesystem is temporary. Uploaded observations and feed settings can be lost after a restart or redeploy. Use a durable database-backed storage implementation before relying on client updates in production. The shared-token access model is intended for a single-workspace pilot.
+### Local development and deployment parity
 
-To run locally, install `requirements.txt` and run `streamlit run streamlit_app.py` from the repository root. The React and FastAPI deployment options below remain available.
+The React frontend in `frontend/` and the FastAPI application in `backend/app/` are shared by local development and Vercel. To verify the production frontend build locally, run `npm --prefix frontend ci` followed by `npm --prefix frontend run build`, then start `python -m uvicorn app:app --port 8000`. Open http://127.0.0.1:8000.
 
 A map-first planning workspace for screening urban heat and vegetation conditions and exploring budget allocations.
 

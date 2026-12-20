@@ -34,6 +34,15 @@ def now():
 
 @contextmanager
 def database():
+    url = os.getenv("SITEWISE_SOURCES_DATABASE_URL")
+    if url:
+        from . import source_postgres
+
+        with source_postgres.connect(url) as conn:
+            source_postgres.initialize(conn, url)
+            conn.execute("SET LOCAL search_path TO sitewise_sources, public")
+            yield source_postgres.Connection(conn)
+        return
     directory = Path(os.getenv("SITEWISE_STATE_DIR", ROOT / ".run" / "client-data"))
     directory.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(directory / "sources.sqlite3", timeout=15)
@@ -71,6 +80,8 @@ def area_key():
 
 def overlay(data):
     """Apply latest accepted values before scoring. Base geometry remains unchanged."""
+    if os.getenv("VERCEL") and not os.getenv("SITEWISE_SOURCES_DATABASE_URL"):
+        return data
     with database() as conn:
         rows = conn.execute(
             "SELECT o.*, s.name AS source_name FROM observations o JOIN sources s ON s.id=o.source_id "

@@ -7,6 +7,7 @@ __pycache__/
 .ruff_cache/
 node_modules/
 dist/
+/public/
 *.tsbuildinfo
 .env
 .env.*
@@ -19,5 +20,5 @@ test-results/
 *.docx
 *.pptx
 skill-package/
-.streamlit/secrets.toml
+.vercel/
 ~$*

@@ -46,6 +46,9 @@ async def source_scheduler():
 
 @asynccontextmanager
 async def lifespan(app):
+    if os.getenv("VERCEL"):
+        yield
+        return
     task = asyncio.create_task(source_scheduler())
     try:
         yield
@@ -68,7 +71,7 @@ app.add_middleware(
 @app.middleware("http")
 async def security_headers(request, call_next):
     secret = os.getenv("SITEWISE_WORKSPACE_TOKEN")
-    if secret and request.url.path.startswith("/api/"):
+    if secret and request.url.path.startswith("/api/") and request.url.path != "/api/cron/sync":
         origin = request.headers.get("origin")
         expected_origin = f"{request.url.scheme}://{request.url.netloc}"
         if request.method not in ("GET", "HEAD", "OPTIONS") and origin and origin != expected_origin:
@@ -163,7 +166,14 @@ def check_copilot_limit():
         _copilot_calls.append(now)
 
 
-@lru_cache
+def deployment_cache(function):
+    # Serverless instances do not share memory. Read current database values on each request.
+    return lru_cache(maxsize=0 if os.getenv("VERCEL") or os.getenv("SITEWISE_SOURCES_DATABASE_URL") else 128)(
+        function
+    )
+
+
+@deployment_cache
 def dataset():
     return load_dataset()
 
@@ -215,7 +225,7 @@ def data_version():
 
 
 @app.get("/api/map", response_class=HTMLResponse)
-@lru_cache
+@deployment_cache
 def map_view():
     from .maps import render_map
 
@@ -225,6 +235,8 @@ def map_view():
 
 def require_source_admin(token):
     expected = os.getenv("SITEWISE_ADMIN_TOKEN")
+    if os.getenv("VERCEL") and (not expected or not os.getenv("SITEWISE_SOURCES_DATABASE_URL")):
+        raise HTTPException(503, "Source management requires an admin token and a persistent source database.")
     if expected and not secrets.compare_digest((token or "").encode(), expected.encode()):
         raise HTTPException(401, "Enter the SiteWise administrator token to manage sources.")
 
@@ -296,6 +308,25 @@ def run_source_sync(source_id):
         return result
     finally:
         _source_sync_lock.release()
+
+
+@app.post("/api/cron/sync")
+def scheduled_sync(authorization: str | None = Header(default=None)):
+    """Invoke from an authenticated external scheduler in serverless deployments."""
+    expected = os.getenv("SITEWISE_CRON_SECRET")
+    if not expected or not secrets.compare_digest(
+        (authorization or "").encode(), ("Bearer " + expected).encode()
+    ):
+        raise HTTPException(401, "Scheduler authorization required.")
+    if os.getenv("VERCEL") and not os.getenv("SITEWISE_SOURCES_DATABASE_URL"):
+        raise HTTPException(503, "Persistent source database required.")
+    results = []
+    for ident in sources.due_sources():
+        try:
+            results.append({"id": ident, **run_source_sync(ident)})
+        except (ValueError, RuntimeError):
+            results.append({"id": ident, "status": "failed"})
+    return {"results": results}
 
 
 @app.post("/api/sources/{source_id}/sync")

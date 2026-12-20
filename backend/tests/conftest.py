@@ -13,6 +13,9 @@ def isolated_sources(tmp_path, monkeypatch):
         "STUDY_AREA_ID",
         "SITEWISE_CONNECTOR_KEY",
         "GEMINI_API_KEY",
+        "VERCEL",
+        "SITEWISE_SOURCES_DATABASE_URL",
+        "SITEWISE_CRON_SECRET",
     ):
         monkeypatch.delenv(name, raising=False)
     refresh_dataset()
