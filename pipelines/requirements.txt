@@ -1,0 +1,4 @@
+earthengine-api>=1.0,<2
+geopandas>=1.0,<2
+shapely>=2,<3
+osmnx>=2,<3

@@ -1,0 +1,10 @@
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
+pydantic>=2.9,<3
+numpy>=1.26,<3
+scipy>=1.11,<2
+psycopg[binary]>=3.2,<4
+folium>=0.20,<1
+shapely>=2,<3
+cryptography>=43,<47
+urllib3>=2,<3
