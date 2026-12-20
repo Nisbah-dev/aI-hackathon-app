@@ -551,6 +551,19 @@ def copilot(request: CopilotRequest):
         raise HTTPException(502, "Copilot is currently unavailable.") from exc
 
 
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+def workspace_home():
+    # Vercel serves the built assets from public/. Local production builds use the mount below.
+    return """<!doctype html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#173d32">
+<link rel="icon" type="image/svg+xml" href="/sitewise.svg">
+<link rel="stylesheet" href="/assets/sitewise.css">
+<title>SiteWise | Planning workspace</title></head>
+<body><div id="root"></div><script type="module" src="/assets/sitewise.js"></script></body></html>"""
+
+
 # In the production image, the API also serves the compiled frontend.
 web = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 if web.is_dir():

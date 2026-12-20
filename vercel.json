@@ -1,6 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "fastapi",
-  "buildCommand": "npm --prefix frontend ci && npm --prefix frontend run build && node scripts/publish-frontend.mjs",
-  "rewrites": [{ "source": "/", "destination": "/index.html" }]
+  "buildCommand": "npm --prefix frontend ci && npm --prefix frontend run build && node scripts/publish-frontend.mjs"
 }
