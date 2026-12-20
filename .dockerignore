@@ -1,0 +1,12 @@
+.git
+.vs
+.venv
+.run
+**/node_modules
+**/dist
+**/__pycache__
+**/.pytest_cache
+*.docx
+*.pptx
+.env
+.env.*
