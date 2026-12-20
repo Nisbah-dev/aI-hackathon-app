@@ -1,5 +1,31 @@
 # SiteWise
 
+## Deploy on Streamlit Community Cloud
+
+Select the GitHub repository and branch in Community Cloud. Set **Main file path** to `streamlit_app.py`. The root `requirements.txt` installs the Python dependencies. No Node.js build or separate API service is required for this entry point.
+
+The bundled E-11 dataset contains illustrative environmental indicators. The app labels these values and supports importing client observations through **Data sources**. Map tiles require an internet connection.
+
+### Optional deployment secrets
+
+In the app's **Settings → Secrets**, add the following as needed using your own values.
+
+```toml
+SITEWISE_WORKSPACE_TOKEN = "replace-with-a-long-random-secret"
+SITEWISE_ADMIN_TOKEN = "replace-with-a-different-random-secret"
+# Required for storing authenticated feed credentials
+# SITEWISE_CONNECTOR_KEY = "your-fernet-key"
+# Optional Gemini integration
+# GEMINI_API_KEY = "your-api-key"
+# GEMINI_MODEL = "a-model-enabled-for-your-key"
+```
+
+Without a workspace token the app is public. Data changes require an admin token. Without a Gemini key, the copilot uses a local assessment template. Feed synchronization is manual in the Streamlit app.
+
+Community Cloud's local filesystem is temporary. Uploaded observations and feed settings can be lost after a restart or redeploy. Use a durable database-backed storage implementation before relying on client updates in production. The shared-token access model is intended for a single-workspace pilot.
+
+To run locally, install `requirements.txt` and run `streamlit run streamlit_app.py` from the repository root. The React and FastAPI deployment options below remain available.
+
 A map-first planning workspace for screening urban heat and vegetation conditions and exploring budget allocations.
 
 ## Stack

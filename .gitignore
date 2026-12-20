@@ -1,5 +1,6 @@
 .venv/
 .run/
+cache/
 __pycache__/
 *.py[cod]
 .pytest_cache/
@@ -18,4 +19,5 @@ test-results/
 *.docx
 *.pptx
 skill-package/
+.streamlit/secrets.toml
 ~$*
